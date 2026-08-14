@@ -1,15 +1,26 @@
-const STORAGE_KEY = 'expense-splitter:data'
+import type { Expense, Person } from './types'
 
-export function loadState<T>(fallback: T): T {
+const STORAGE_KEY = 'expense-splitter-state'
+
+export interface AppState {
+  people: Person[]
+  expenses: Expense[]
+}
+
+function defaultState(): AppState {
+  return { people: [], expenses: [] }
+}
+
+export function loadState(): AppState {
   const raw = localStorage.getItem(STORAGE_KEY)
-  if (!raw) return fallback
+  if (!raw) return defaultState()
   try {
-    return JSON.parse(raw) as T
+    return JSON.parse(raw) as AppState
   } catch {
-    return fallback
+    return defaultState()
   }
 }
 
-export function saveState<T>(state: T): void {
+export function saveState(state: AppState): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }

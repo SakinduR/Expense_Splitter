@@ -1,28 +1,29 @@
-// Money is stored as integer cents to avoid floating-point rounding errors.
-export type Money = number & { readonly __brand: 'Money' }
-
-export function toMoney(cents: number): Money {
-  return cents as Money
-}
+// All money is stored as integer cents. Never use floats for currency.
 
 export interface Person {
   id: string
   name: string
 }
 
-export type SplitType = 'equal' | 'exact' | 'percentage'
+export type SplitType = 'equal' | 'exact'
 
-export interface ExpenseShare {
+export interface ExpenseSplit {
   personId: string
-  amount: Money
+  amountCents: number
 }
 
 export interface Expense {
   id: string
   description: string
-  amount: Money
+  totalAmountCents: number
   paidBy: string
   splitType: SplitType
-  shares: ExpenseShare[]
-  date: string
+  splits: ExpenseSplit[]
+  createdAt: string
+}
+
+export interface Transaction {
+  from: string
+  to: string
+  amountCents: number
 }

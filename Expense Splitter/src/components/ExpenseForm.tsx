@@ -1,7 +1,7 @@
 import type { Expense } from '../types'
 
 interface ExpenseFormProps {
-  onSubmit: (expense: Expense) => void
+  onSubmit: (expense: Omit<Expense, 'id' | 'createdAt'>) => void
 }
 
 export function ExpenseForm({ onSubmit: _onSubmit }: ExpenseFormProps) {

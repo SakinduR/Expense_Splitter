@@ -1,5 +1,4 @@
-import type { Transaction } from '../logic/settleUp'
-import type { Person } from '../types'
+import type { Person, Transaction } from '../types'
 
 interface SettleUpViewProps {
   people: Person[]
@@ -13,7 +12,7 @@ export function SettleUpView({ people, transactions }: SettleUpViewProps) {
     <ul>
       {transactions.map((txn, i) => (
         <li key={i}>
-          {nameOf(txn.from)} pays {nameOf(txn.to)} {(txn.amount / 100).toFixed(2)}
+          {nameOf(txn.from)} pays {nameOf(txn.to)} {(txn.amountCents / 100).toFixed(2)}
         </li>
       ))}
     </ul>

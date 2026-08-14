@@ -1,8 +1,8 @@
-import type { Money, Person } from '../types'
+import type { Person } from '../types'
 
 interface BalancesViewProps {
   people: Person[]
-  balances: Record<string, Money>
+  balances: Record<string, number>
 }
 
 export function BalancesView({ people, balances }: BalancesViewProps) {
