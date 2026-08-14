@@ -5,8 +5,12 @@ interface PeopleListProps {
 }
 
 export function PeopleList({ people }: PeopleListProps) {
+  if (people.length === 0) {
+    return <p className="empty-state">No one added yet.</p>
+  }
+
   return (
-    <ul>
+    <ul className="people-list">
       {people.map((person) => (
         <li key={person.id}>{person.name}</li>
       ))}

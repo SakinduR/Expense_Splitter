@@ -61,4 +61,4 @@ Only one person contribute to an expense
 
 ## What's Incomplete
 
-handling splits that don't add up 
+handling splits that don't add up

@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Expense, ExpenseSplit, Person, SplitType } from '../types'
 import { splitEqual, splitExact } from '../logic/splits'
 
 interface ExpenseFormProps {
   people: Person[]
-  onSubmit: (expense: Omit<Expense, 'id' | 'createdAt'>) => void
+  editingExpense?: Expense | null
+  onAddExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => void
+  onEditExpense: (expense: Expense) => void
+  onCancelEdit: () => void
 }
 
 // Rupee text input -> integer cents. This is unit conversion, not split
@@ -13,7 +16,17 @@ function toCents(rupees: string): number {
   return Math.round(parseFloat(rupees) * 100)
 }
 
-export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
+function toRupeesInput(cents: number): string {
+  return (cents / 100).toFixed(2)
+}
+
+export function ExpenseForm({
+  people,
+  editingExpense = null,
+  onAddExpense,
+  onEditExpense,
+  onCancelEdit,
+}: ExpenseFormProps) {
   const [description, setDescription] = useState('')
   const [amountInput, setAmountInput] = useState('')
   const [payerId, setPayerId] = useState('')
@@ -24,16 +37,7 @@ export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
 
   const participants = people.filter((person) => checkedIds.has(person.id))
 
-  function toggleParticipant(personId: string) {
-    setCheckedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(personId)) next.delete(personId)
-      else next.add(personId)
-      return next
-    })
-  }
-
-  function resetForm() {
+  function clearFields() {
     setDescription('')
     setAmountInput('')
     setPayerId('')
@@ -41,6 +45,36 @@ export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
     setSplitType('equal')
     setExactAmounts({})
     setError(null)
+  }
+
+  // Re-populate the form whenever the expense to edit changes, and clear it
+  // back to "add new" defaults when leaving edit mode (editingExpense: null).
+  useEffect(() => {
+    if (editingExpense) {
+      setDescription(editingExpense.description)
+      setAmountInput(toRupeesInput(editingExpense.totalAmountCents))
+      setPayerId(editingExpense.paidBy)
+      setCheckedIds(new Set(editingExpense.splits.map((split) => split.personId)))
+      setSplitType(editingExpense.splitType)
+      setExactAmounts(
+        Object.fromEntries(
+          editingExpense.splits.map((split) => [split.personId, toRupeesInput(split.amountCents)])
+        )
+      )
+      setError(null)
+    } else {
+      clearFields()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingExpense])
+
+  function toggleParticipant(personId: string) {
+    setCheckedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(personId)) next.delete(personId)
+      else next.add(personId)
+      return next
+    })
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -75,7 +109,7 @@ export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
             }))
           )
 
-    onSubmit({
+    const expenseFields = {
       description: description.trim(),
       totalAmountCents,
       // Decision: the payer does NOT need to be a participant — e.g. a
@@ -83,13 +117,23 @@ export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
       paidBy: payerId,
       splitType,
       splits,
-    })
+    }
 
-    resetForm()
+    if (editingExpense) {
+      onEditExpense({ ...editingExpense, ...expenseFields })
+      onCancelEdit()
+    } else {
+      onAddExpense(expenseFields)
+      clearFields()
+    }
+  }
+
+  if (people.length === 0) {
+    return <p className="empty-state">Add people above before logging an expense.</p>
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="expense-form" onSubmit={handleSubmit}>
       <label>
         Description
         <input value={description} onChange={(e) => setDescription(e.target.value)} />
@@ -120,65 +164,82 @@ export function ExpenseForm({ people, onSubmit }: ExpenseFormProps) {
 
       <fieldset>
         <legend>Participants</legend>
-        {people.map((person) => (
-          <label key={person.id}>
-            <input
-              type="checkbox"
-              checked={checkedIds.has(person.id)}
-              onChange={() => toggleParticipant(person.id)}
-            />
-            {person.name}
-          </label>
-        ))}
+        <div className="checkbox-group">
+          {people.map((person) => (
+            <label key={person.id} className="option-label">
+              <input
+                type="checkbox"
+                checked={checkedIds.has(person.id)}
+                onChange={() => toggleParticipant(person.id)}
+              />
+              {person.name}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <fieldset>
         <legend>Split</legend>
-        <label>
-          <input
-            type="radio"
-            name="splitType"
-            value="equal"
-            checked={splitType === 'equal'}
-            onChange={() => setSplitType('equal')}
-          />
-          Equal
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="splitType"
-            value="exact"
-            checked={splitType === 'exact'}
-            onChange={() => setSplitType('exact')}
-          />
-          Exact
-        </label>
+        <div className="radio-group">
+          <label className="option-label">
+            <input
+              type="radio"
+              name="splitType"
+              value="equal"
+              checked={splitType === 'equal'}
+              onChange={() => setSplitType('equal')}
+            />
+            Equal
+          </label>
+          <label className="option-label">
+            <input
+              type="radio"
+              name="splitType"
+              value="exact"
+              checked={splitType === 'exact'}
+              onChange={() => setSplitType('exact')}
+            />
+            Exact
+          </label>
+        </div>
       </fieldset>
 
       {splitType === 'exact' && (
         <fieldset>
           <legend>Exact amounts</legend>
-          {participants.map((person) => (
-            <label key={person.id}>
-              {person.name}
-              <input
-                type="text"
-                inputMode="decimal"
-                value={exactAmounts[person.id] ?? ''}
-                onChange={(e) =>
-                  setExactAmounts((prev) => ({ ...prev, [person.id]: e.target.value }))
-                }
-                placeholder="0.00"
-              />
-            </label>
-          ))}
+          <div className="exact-amounts">
+            {participants.map((person) => (
+              <label key={person.id} className="exact-amount-row">
+                {person.name}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={exactAmounts[person.id] ?? ''}
+                  onChange={(e) =>
+                    setExactAmounts((prev) => ({ ...prev, [person.id]: e.target.value }))
+                  }
+                  placeholder="0.00"
+                />
+              </label>
+            ))}
+          </div>
         </fieldset>
       )}
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
 
-      <button type="submit">Add expense</button>
+      <div className="form-actions">
+        <button type="submit">{editingExpense ? 'Save changes' : 'Add expense'}</button>
+        {editingExpense && (
+          <button type="button" onClick={onCancelEdit}>
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   )
 }
