@@ -37,7 +37,7 @@ function App() {
 
         <h2>Expenses</h2>
         <ExpenseList expenses={expenses} />
-        <ExpenseForm onSubmit={addExpense} />
+        <ExpenseForm people={people} onSubmit={addExpense} />
 
         <h2>Balances</h2>
         <BalancesView people={people} balances={balances} />
